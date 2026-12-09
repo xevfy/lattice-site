@@ -1,0 +1,95 @@
+---
+// Установка: сборка из исходников и подключение реестра.
+import Base from "../../layouts/Base.astro";
+
+const tabs = [
+  { href: "/docs/", label: "Обзор", icon: "menu_book" },
+  { href: "/docs/install/", label: "Установка", icon: "download", active: true },
+  { href: "/docs/registry/", label: "Каталог и манифест", icon: "schema" },
+];
+---
+
+<Base
+  title="Установка — Документация Lattice"
+  description="Сборка Lattice из исходников на macOS, Linux и Windows и подключение реестра."
+>
+  <nav class="doc-tabs" aria-label="Разделы документации">
+    {tabs.map((tab) => (
+      <a href={tab.href} class={tab.active ? "active" : ""}>
+        <span class="msr" aria-hidden="true">{tab.icon}</span>
+        {tab.label}
+      </a>
+    ))}
+  </nav>
+
+  <article class="prose">
+    <h2>Что нужно</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Платформа</th>
+          <th>Минимум</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>macOS</td>
+          <td>12+, Apple Silicon или Intel</td>
+        </tr>
+        <tr>
+          <td>Linux</td>
+          <td>glibc-дистрибутив, WebKitGTK 4.1</td>
+        </tr>
+        <tr>
+          <td>Windows</td>
+          <td>10/11, WebView2 (есть в системе по умолчанию)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Сборка из исходников</h2>
+    <p>
+      Пакетных релизов пока нет: хаб собирается из исходников. Нужны Rust 1.85+, Node 22+ и
+      системные зависимости Tauri.
+    </p>
+    <pre><code>git clone https://github.com/xevfy/lattice
+cd lattice/apps/desktop
+npm ci
+npm run tauri build</code></pre>
+    <p>
+      Готовый бандл — в <code>src-tauri/target/release/bundle</code>. Для разработки:
+      <code>npm run tauri dev</code>.
+    </p>
+
+    <h2>Подключить реестр</h2>
+    <p>В приложении откройте настройки и укажите источник реестра:</p>
+    <pre><code>https://lattice.xevfy.xyz/registry</code></pre>
+    <p>Тот же адрес принимает CLI через переменную окружения или флаг:</p>
+    <pre><code>export LATTICE_REGISTRY=https://lattice.xevfy.xyz/registry
+lattice list</code></pre>
+    <p>
+      Пустое поле настроек возвращает источник к <code>LATTICE_REGISTRY</code>, а затем к локальной
+      папке <code>~/Projects/lattice-registry</code>.
+    </p>
+
+    <h2>Проверка подписи</h2>
+    <p>
+      Индекс подписывается ed25519. Чтобы Lattice проверял подпись, задайте публичный ключ в
+      base64:
+    </p>
+    <pre><code>export LATTICE_PUBKEY=n3ANaygz8HUTTBGy7Fu+TxANIMqMs9qCCz1TeUxTXfk=</code></pre>
+    <ul>
+      <li>Ключ задан: подпись обязательна, неподходящий индекс не принимается.</li>
+      <li>Ключ не задан: индекс принимается без проверки, в интерфейсе есть предупреждение.</li>
+    </ul>
+
+    <h2>Установка проектов</h2>
+    <pre><code>lattice list
+lattice install &lt;id&gt;
+lattice run &lt;id&gt; -- --help</code></pre>
+    <p>
+      Полный список команд — <code>lattice --help</code>. Откуда берётся список проектов —
+      <a href="/docs/registry/">каталог и манифест</a>.
+    </p>
+  </article>
+</Base>

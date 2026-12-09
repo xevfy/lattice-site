@@ -1,0 +1,72 @@
+---
+// Обзор документации.
+import Base from "../../layouts/Base.astro";
+
+const tabs = [
+  { href: "/docs/", label: "Обзор", icon: "menu_book", active: true },
+  { href: "/docs/install/", label: "Установка", icon: "download" },
+  { href: "/docs/registry/", label: "Каталог и манифест", icon: "schema" },
+];
+---
+
+<Base
+  title="Документация — Lattice"
+  description="Что такое Lattice и как он устроен."
+>
+  <nav class="doc-tabs" aria-label="Разделы документации">
+    {tabs.map((tab) => (
+      <a href={tab.href} class={tab.active ? "active" : ""}>
+        <span class="msr" aria-hidden="true">{tab.icon}</span>
+        {tab.label}
+      </a>
+    ))}
+  </nav>
+
+  <article class="prose">
+    <h2>Что такое Lattice</h2>
+    <p>
+      Lattice — хаб для open-source проектов: каталог, установка, обновления и запуск на macOS,
+      Linux и Windows. Приложение читает подписанный реестр по HTTPS, сверяет SHA-256 каждого
+      артефакта и ставит программу в изолированный каталог — без прав в системе.
+    </p>
+    <p>
+      Реестр — статические файлы на этом сайте, GitHub API в рантайме не используется. Состояние
+      проекта — движок установки, CLI и UI работают; пакетных релизов пока нет, хаб собирается из
+      исходников.
+    </p>
+
+    <h2>С чего начать</h2>
+    <ul>
+      <li><a href="/docs/install/">Установка</a> — сборка из исходников и подключение реестра.</li>
+      <li><a href="/docs/registry/">Каталог и манифест</a> — формат данных и подпись индекса.</li>
+      <li><a href="/catalog/">Каталог проектов</a> — что уже можно поставить.</li>
+    </ul>
+
+    <h2>Где что лежит</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Что</th>
+          <th>macOS</th>
+          <th>Linux</th>
+          <th>Windows</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Программы</td>
+          <td><code>~/Applications/Lattice/&lt;id&gt;/&lt;version&gt;</code></td>
+          <td><code>~/.local/share/lattice/apps/&lt;id&gt;/…</code></td>
+          <td><code>%LOCALAPPDATA%\Lattice\apps\&lt;id&gt;\…</code></td>
+        </tr>
+        <tr>
+          <td>Состояние и кэш</td>
+          <td><code>~/Library/Application Support/lattice</code></td>
+          <td><code>~/.local/share/lattice</code></td>
+          <td><code>%LOCALAPPDATA%\Lattice</code></td>
+        </tr>
+      </tbody>
+    </table>
+    <p>Каждая версия проекта живёт в своём каталоге — поэтому работает откат.</p>
+  </article>
+</Base>

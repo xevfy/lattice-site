@@ -24,7 +24,10 @@ npm run build           # dist/
 src/pages/
 ├── index.astro        # лендинг + мини-статус реестра
 ├── catalog.astro      # каталог: index.json на клиенте, автодетект ОС
-├── get-started.astro  # установка и подключение реестра
+├── docs/
+│   ├── index.astro    # обзор, пути на диске
+│   ├── install.astro  # сборка и подключение реестра
+│   └── registry.astro # формат реестра и подпись
 └── 404.astro
 scripts/sync-registry.mjs
 ```

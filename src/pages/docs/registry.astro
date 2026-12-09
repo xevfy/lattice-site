@@ -1,0 +1,247 @@
+---
+// Каталог и манифест: формат данных реестра и подпись индекса.
+import Base from "../../layouts/Base.astro";
+
+const tabs = [
+  { href: "/docs/", label: "Обзор", icon: "menu_book" },
+  { href: "/docs/install/", label: "Установка", icon: "download" },
+  { href: "/docs/registry/", label: "Каталог и манифест", icon: "schema", active: true },
+];
+
+// Пример манифеста: строка, чтобы фигурные скобки не попали в шаблон.
+const manifestExample = String.raw`{
+  "schemaVersion": 1,
+  "id": "ion",
+  "name": "Ion",
+  "summary": "Однобинарная утилита из экосистемы Lattice",
+  "source": "<owner>/ion",
+  "tags": ["cli"],
+  "releases": [
+    {
+      "version": "0.1.0",
+      "artifacts": [
+        {
+          "target": { "os": "macos", "arch": "aarch64" },
+          "url": "https://github.com/<owner>/ion/releases/download/v0.1.0/ion-0.1.0-darwin-arm64.tar.gz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "sizeBytes": 3145728,
+          "install": { "type": "portable", "executable": "ion" }
+        }
+      ]
+    }
+  ]
+}`;
+---
+
+<Base
+  title="Каталог и манифест — Документация Lattice"
+  description="Подписанный index.json, поля манифеста и стратегии установки."
+>
+  <nav class="doc-tabs" aria-label="Разделы документации">
+    {tabs.map((tab) => (
+      <a href={tab.href} class={tab.active ? "active" : ""}>
+        <span class="msr" aria-hidden="true">{tab.icon}</span>
+        {tab.label}
+      </a>
+    ))}
+  </nav>
+
+  <article class="prose">
+    <h2>Как устроен каталог</h2>
+    <p>
+      Приложение не ходит в GitHub API. Оно читает <code>index.json</code> и манифесты проектов с
+      HTTPS или из локальной папки. Реестр — статические файлы:
+    </p>
+    <ul>
+      <li><code>index.json</code> — список проектов и версий;</li>
+      <li><code>index.json.sig</code> — подпись индекса;</li>
+      <li><code>projects/&lt;id&gt;.project.json</code> — манифест проекта.</li>
+    </ul>
+    <p>
+      Адрес корня задаётся в настройках приложения — например,
+      <code>https://lattice.xevfy.xyz/registry</code>.
+    </p>
+
+    <h2>Подпись</h2>
+    <p>
+      <code>index.json</code> подписывается ed25519. Публичный ключ задаётся через
+      <code>LATTICE_PUBKEY</code> в base64.
+    </p>
+    <ul>
+      <li>Ключ задан: подпись обязательна, неподходящий индекс не принимается.</li>
+      <li>Ключ не задан: индекс принимается без проверки, в интерфейсе есть предупреждение.</li>
+    </ul>
+    <p>
+      Каждый артефакт проверяется по <code>sha256</code> и <code>sizeBytes</code>. Это транзитивно
+      покрывает все артефакты: подписанный индекс доверяет их хэшам.
+    </p>
+
+    <h2>Манифест</h2>
+    <p>
+      Один JSON на проект: <code>projects/&lt;id&gt;.project.json</code>. <code>&lt;owner&gt;</code> в
+      примере замените на владельца репозитория; остальные значения — заглушки, показывающие
+      структуру.
+    </p>
+    <pre><code>{manifestExample}</code></pre>
+
+    <h3>Корень</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Поле</th>
+          <th>Обяз.</th>
+          <th>Правила</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>schemaVersion</code></td>
+          <td>да</td>
+          <td><code>1</code>; более новая версия схемы не читается</td>
+        </tr>
+        <tr>
+          <td><code>id</code></td>
+          <td>да</td>
+          <td><code>^[a-z0-9][a-z0-9-]{0,46}[a-z0-9]$</code>, никогда не меняется</td>
+        </tr>
+        <tr>
+          <td><code>name</code></td>
+          <td>да</td>
+          <td>1..80 символов</td>
+        </tr>
+        <tr>
+          <td><code>summary</code></td>
+          <td>нет</td>
+          <td>до 240 символов, одна фраза</td>
+        </tr>
+        <tr>
+          <td><code>source</code></td>
+          <td>нет</td>
+          <td><code>owner/name</code></td>
+        </tr>
+        <tr>
+          <td><code>tags</code></td>
+          <td>нет</td>
+          <td><code>[a-z0-9-]</code>, до 12, без дублей</td>
+        </tr>
+        <tr>
+          <td><code>releases</code></td>
+          <td>да</td>
+          <td>хотя бы один</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>В корне можно указать <code>homepage</code> — только <code>https://</code>.</p>
+
+    <h3>Релиз</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Поле</th>
+          <th>Обяз.</th>
+          <th>Правила</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>version</code></td>
+          <td>да</td>
+          <td>strict semver, без префикса <code>v</code></td>
+        </tr>
+        <tr>
+          <td><code>channel</code></td>
+          <td>нет</td>
+          <td><code>stable</code> (по умолчанию), <code>beta</code>, <code>nightly</code></td>
+        </tr>
+        <tr>
+          <td><code>artifacts</code></td>
+          <td>да</td>
+          <td>хотя бы один, без повторов <code>target</code></td>
+        </tr>
+      </tbody>
+    </table>
+    <p><code>publishedAtMs</code> и <code>notesUrl</code> опциональны.</p>
+
+    <h3>Артефакт</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Поле</th>
+          <th>Обяз.</th>
+          <th>Правила</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>target</code></td>
+          <td>да</td>
+          <td><code>os</code>: <code>macos</code>/<code>linux</code>/<code>windows</code>, <code>arch</code>: <code>x86_64</code>/<code>aarch64</code></td>
+        </tr>
+        <tr>
+          <td><code>url</code></td>
+          <td>да</td>
+          <td>только <code>https://</code></td>
+        </tr>
+        <tr>
+          <td><code>sha256</code></td>
+          <td>да</td>
+          <td>64 hex-символа, нижний регистр</td>
+        </tr>
+        <tr>
+          <td><code>sizeBytes</code></td>
+          <td>да</td>
+          <td>> 0, проверяется до распаковки</td>
+        </tr>
+        <tr>
+          <td><code>install</code></td>
+          <td>да</td>
+          <td>стратегия установки, см. ниже</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Стратегии установки</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Тип</th>
+          <th>Поля</th>
+          <th>Что делает Lattice</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>portable</code></td>
+          <td><code>stripPrefix?</code>, <code>executable?</code></td>
+          <td>распаковывает архив в каталог версии</td>
+        </tr>
+        <tr>
+          <td><code>native-installer</code></td>
+          <td><code>format</code>, <code>silentArgs?</code></td>
+          <td>запускает системный установщик</td>
+        </tr>
+        <tr>
+          <td><code>raw</code></td>
+          <td><code>executable?</code></td>
+          <td>кладёт одиночный бинарник и делает shim</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <code>format</code>: <code>msi</code>, <code>exe</code>, <code>pkg</code>, <code>dmg</code>,
+      <code>deb</code>, <code>rpm</code>, <code>appimage</code>. Аргументы установщика передаются
+      массивом, без shell. <code>native-installer</code> — внешняя установка: Lattice не удаляет
+      чужие файлы и не обещает откат версий.
+    </p>
+
+    <h2>Свой реестр</h2>
+    <p>
+      Реестр можно разместить на любом HTTPS-хостинге. Полные схемы и примеры — в
+      <a
+        href="https://github.com/xevfy/lattice-registry/blob/main/SCHEMA.md"
+        target="_blank"
+        rel="noopener">SCHEMA.md</a
+      >.
+    </p>
+  </article>
+</Base>
