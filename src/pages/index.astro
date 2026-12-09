@@ -1,0 +1,76 @@
+---
+// Лендинг: что такое Lattice и с чего начать.
+import Base from "../layouts/Base.astro";
+---
+
+<Base
+  title="Lattice — хаб для open-source проектов"
+  description="Каталог, установка, обновления и откат open-source проектов на macOS, Linux и Windows."
+>
+  <h1>Lattice</h1>
+  <p class="muted" style="font-size: 1.15rem; max-width: 640px;">
+    Хаб для open-source проектов: каталог, установка, обновления и запуск на macOS, Linux и
+    Windows. Реестр — подписанные статические файлы, приложение ходит только по HTTPS.
+  </p>
+
+  <div class="actions">
+    <a class="button" href="/get-started/">Начать</a>
+    <a class="button ghost" href="/catalog/">Открыть каталог</a>
+  </div>
+
+  <div class="status-bar" id="registry-status" hidden>
+    <span>Проектов: <b id="status-projects">—</b></span>
+    <span>Индекс обновлён: <b id="status-updated">—</b></span>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <h3>Каталог</h3>
+      <p>Список проектов, версий и платформ из подписанного <code>index.json</code>.</p>
+    </div>
+    <div class="card">
+      <h3>Установка</h3>
+      <p>Скачивание, проверка SHA-256 и отдельный каталог для каждой версии.</p>
+    </div>
+    <div class="card">
+      <h3>Обновления и откат</h3>
+      <p>Предыдущая версия остаётся на диске — к ней можно вернуться в один шаг.</p>
+    </div>
+    <div class="card">
+      <h3>Подписанный реестр</h3>
+      <p>Индекс подписывается ed25519; публичный ключ известен приложению заранее.</p>
+    </div>
+  </div>
+
+  <h2>Как это работает</h2>
+  <p>
+    Реестр — обычные файлы на этом сайте: <code>/registry/index.json</code>, подпись и по одному
+    манифесту на проект. Lattice читает их по HTTPS, сверяет SHA-256 каждого артефакта и ставит
+    программу в изолированный каталог. GitHub API в рантайме не используется.
+  </p>
+  <p>
+    Добавить свой проект в каталог можно манифестом в
+    <a href="https://github.com/xevfy/lattice-registry" target="_blank" rel="noopener">lattice-registry</a>.
+  </p>
+</Base>
+
+<script>
+  // Мини-статус реестра: живой индекс виден прямо на лендинге.
+  const bar = document.getElementById("registry-status")!;
+  const projects = document.getElementById("status-projects")!;
+  const updated = document.getElementById("status-updated")!;
+
+  fetch("/registry/index.json")
+    .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
+    .then((index: { projects: unknown[]; generatedAtMs: number }) => {
+      projects.textContent = String(index.projects.length);
+      const elapsed = Math.max(0, Date.now() - index.generatedAtMs);
+      const minutes = Math.floor(elapsed / 60_000);
+      updated.textContent =
+        minutes < 60 ? `${minutes} мин назад` : `${Math.floor(minutes / 60)} ч назад`;
+      bar.hidden = false;
+    })
+    .catch(() => {
+      /* без интернета или при недоступном реестре просто не показываем полосу */
+    });
+</script>

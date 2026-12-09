@@ -1,0 +1,99 @@
+---
+// Каталог: index.json читается на клиенте, рендер — обычный DOM.
+import Base from "../layouts/Base.astro";
+---
+
+<Base
+  title="Каталог — Lattice"
+  description="Проекты, доступные для установки через Lattice."
+>
+  <h1>Каталог</h1>
+  <p class="muted">
+    Данные берутся из <a href="/registry/index.json">index.json</a> в момент открытия страницы.
+    Команда установки копируется в буфер обмена.
+  </p>
+
+  <div id="projects" class="cards" aria-live="polite"></div>
+  <p id="error" class="muted" hidden>Не удалось загрузить реестр. Попробуйте обновить страницу.</p>
+</Base>
+
+<script>
+  interface Target {
+    os: string;
+    arch: string;
+  }
+
+  interface IndexEntry {
+    id: string;
+    name: string;
+    summary: string;
+    latest: string;
+    tags: string[];
+    targets: Target[];
+  }
+
+  // Определяем платформу посетителя, чтобы подсветить совместимые проекты.
+  function detectOs(): string {
+    const ua = navigator.userAgent;
+    if (/Mac|iPhone|iPad/.test(ua)) return "macos";
+    if (/Windows/.test(ua)) return "windows";
+    if (/Linux|X11/.test(ua)) return "linux";
+    return "";
+  }
+
+  const OS_LABEL: Record<string, string> = {
+    macos: "macOS",
+    linux: "Linux",
+    windows: "Windows",
+  };
+
+  const userOs = detectOs();
+
+  function chip(target: Target): string {
+    const label = `${OS_LABEL[target.os] ?? target.os} · ${target.arch}`;
+    return `<span class="chip${target.os === userOs ? " match" : ""}">${label}</span>`;
+  }
+
+  function card(project: IndexEntry): string {
+    const tags = project.tags.map((tag) => `<span class="chip">${tag}</span>`).join("");
+    return `
+      <div class="card">
+        <div class="project-head">
+          <h3>${project.name}</h3>
+          <span class="version">v${project.latest}</span>
+        </div>
+        <p>${project.summary}</p>
+        <div class="tags">${tags}${project.targets.map(chip).join("")}</div>
+        <div class="command">
+          <code>lattice install ${project.id}</code>
+          <button type="button" data-copy="lattice install ${project.id}">копировать</button>
+        </div>
+      </div>`;
+  }
+
+  const root = document.getElementById("projects")!;
+  const error = document.getElementById("error")!;
+
+  fetch("/registry/index.json")
+    .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
+    .then((index: { projects: IndexEntry[] }) => {
+      if (index.projects.length === 0) {
+        root.insertAdjacentHTML("beforeend", `<p class="muted">Каталог пока пуст.</p>`);
+        return;
+      }
+      root.innerHTML = index.projects.map(card).join("");
+    })
+    .catch(() => {
+      error.hidden = false;
+    });
+
+  // Копирование команды установки.
+  document.addEventListener("click", (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLElement>("[data-copy]");
+    if (!button) return;
+    navigator.clipboard.writeText(button.dataset.copy ?? "").then(() => {
+      button.textContent = "скопировано";
+      setTimeout(() => (button.textContent = "копировать"), 1500);
+    });
+  });
+</script>
