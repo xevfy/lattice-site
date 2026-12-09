@@ -69,12 +69,6 @@ import Base from "../layouts/Base.astro";
     windows: "Windows",
   };
 
-  const OS_ICON: Record<string, string> = {
-    macos: "laptop_mac",
-    linux: "terminal",
-    windows: "desktop_windows",
-  };
-
   const userOs = detectOs();
   const userArch = await detectArch();
 
@@ -84,17 +78,11 @@ import Base from "../layouts/Base.astro";
     return `${bytes} Б`;
   }
 
-  function chip(target: Target): string {
-    const match = target.os === userOs;
-    return `<span class="chip${match ? " match" : ""}">
-      <span class="msr${match ? " filled" : ""}" aria-hidden="true">${match ? "check_circle" : OS_ICON[target.os] ?? "devices"}</span>
-      ${OS_LABEL[target.os] ?? target.os} · ${target.arch}
-    </span>`;
-  }
-
   // Прямые ссылки на артефакты последней версии — из манифеста проекта.
   function downloads(artifacts: Artifact[]): string {
-    if (artifacts.length === 0) return "";
+    if (artifacts.length === 0) {
+      return `<p class="body-medium on-surface-variant" style="margin: 0">Сборок в последнем релизе нет.</p>`;
+    }
     const links = artifacts
       .map((artifact) => {
         const match = artifact.target.os === userOs && artifact.target.arch === userArch;
@@ -108,7 +96,6 @@ import Base from "../layouts/Base.astro";
   }
 
   async function card(project: IndexEntry): Promise<string> {
-    const tags = project.tags.map((tag) => `<span class="chip">${tag}</span>`).join("");
     let artifacts: Artifact[] = [];
     try {
       const response = await fetch(`/registry/projects/${project.id}.project.json`);
@@ -129,7 +116,6 @@ import Base from "../layouts/Base.astro";
           </div>
         </div>
         <p class="body-medium on-surface-variant" style="margin: 0">${project.summary}</p>
-        <div class="chip-row">${tags}${project.targets.map(chip).join("")}</div>
         ${downloads(artifacts)}
         <div class="command">
           <code>lattice install ${project.id}</code>
