@@ -7,48 +7,85 @@ import Base from "../layouts/Base.astro";
   title="Lattice — хаб для open-source проектов"
   description="Каталог, установка, обновления и откат open-source проектов на macOS, Linux и Windows."
 >
-  <h1>Lattice</h1>
-  <p class="muted" style="font-size: 1.15rem; max-width: 640px;">
-    Хаб для open-source проектов: каталог, установка, обновления и запуск на macOS, Linux и
-    Windows. Реестр — подписанные статические файлы, приложение ходит только по HTTPS.
-  </p>
+  <section class="hero">
+    <h1 class="display-large">Lattice</h1>
+    <p class="body-large on-surface-variant">
+      Хаб для open-source проектов: каталог, установка, обновления и запуск на macOS, Linux и
+      Windows. Реестр — подписанные статические файлы, приложение ходит только по HTTPS.
+    </p>
+    <div class="actions">
+      <a class="btn filled" href="/get-started/">
+        <span class="msr" aria-hidden="true">rocket_launch</span>
+        Начать
+      </a>
+      <a class="btn tonal" href="/catalog/">
+        <span class="msr" aria-hidden="true">apps</span>
+        Каталог
+      </a>
+    </div>
 
-  <div class="actions">
-    <a class="button" href="/get-started/">Начать</a>
-    <a class="button ghost" href="/catalog/">Открыть каталог</a>
-  </div>
-
-  <div class="status-bar" id="registry-status" hidden>
-    <span>Проектов: <b id="status-projects">—</b></span>
-    <span>Индекс обновлён: <b id="status-updated">—</b></span>
-  </div>
+    <div class="status-band" id="registry-status" hidden>
+      <span class="item">
+        <span class="msr" aria-hidden="true">inventory_2</span>
+        Проектов: <b id="status-projects">—</b>
+      </span>
+      <span class="item">
+        <span class="msr" aria-hidden="true">schedule</span>
+        Индекс обновлён: <b id="status-updated">—</b>
+      </span>
+      <span class="item">
+        <span class="msr filled" aria-hidden="true">verified</span>
+        Подпись ed25519
+      </span>
+    </div>
+  </section>
 
   <div class="cards">
     <div class="card">
-      <h3>Каталог</h3>
-      <p>Список проектов, версий и платформ из подписанного <code>index.json</code>.</p>
+      <div class="card-head">
+        <span class="card-icon"><span class="msr" aria-hidden="true">apps</span></span>
+        <span class="title-medium">Каталог</span>
+      </div>
+      <p class="body-medium on-surface-variant" style="margin: 0">
+        Список проектов, версий и платформ из подписанного <code>index.json</code>.
+      </p>
     </div>
     <div class="card">
-      <h3>Установка</h3>
-      <p>Скачивание, проверка SHA-256 и отдельный каталог для каждой версии.</p>
+      <div class="card-head">
+        <span class="card-icon"><span class="msr" aria-hidden="true">download</span></span>
+        <span class="title-medium">Установка</span>
+      </div>
+      <p class="body-medium on-surface-variant" style="margin: 0">
+        Скачивание, проверка SHA-256 и отдельный каталог для каждой версии.
+      </p>
     </div>
     <div class="card">
-      <h3>Обновления и откат</h3>
-      <p>Предыдущая версия остаётся на диске — к ней можно вернуться в один шаг.</p>
+      <div class="card-head">
+        <span class="card-icon"><span class="msr" aria-hidden="true">history</span></span>
+        <span class="title-medium">Обновления и откат</span>
+      </div>
+      <p class="body-medium on-surface-variant" style="margin: 0">
+        Предыдущая версия остаётся на диске — к ней можно вернуться в один шаг.
+      </p>
     </div>
     <div class="card">
-      <h3>Подписанный реестр</h3>
-      <p>Индекс подписывается ed25519; публичный ключ известен приложению заранее.</p>
+      <div class="card-head">
+        <span class="card-icon"><span class="msr" aria-hidden="true">key</span></span>
+        <span class="title-medium">Подписанный реестр</span>
+      </div>
+      <p class="body-medium on-surface-variant" style="margin: 0">
+        Индекс подписывается ed25519; публичный ключ известен приложению заранее.
+      </p>
     </div>
   </div>
 
-  <h2>Как это работает</h2>
-  <p>
+  <h2 class="headline-medium">Как это работает</h2>
+  <p class="body-large on-surface-variant">
     Реестр — обычные файлы на этом сайте: <code>/registry/index.json</code>, подпись и по одному
     манифесту на проект. Lattice читает их по HTTPS, сверяет SHA-256 каждого артефакта и ставит
     программу в изолированный каталог. GitHub API в рантайме не используется.
   </p>
-  <p>
+  <p class="body-large">
     Добавить свой проект в каталог можно манифестом в
     <a href="https://github.com/xevfy/lattice-registry" target="_blank" rel="noopener">lattice-registry</a>.
   </p>

@@ -3,18 +3,16 @@
 import Base from "../layouts/Base.astro";
 ---
 
-<Base
-  title="Каталог — Lattice"
-  description="Проекты, доступные для установки через Lattice."
->
-  <h1>Каталог</h1>
-  <p class="muted">
+<Base title="Каталог — Lattice" description="Проекты, доступные для установки через Lattice.">
+  <h1 class="headline-medium">Каталог</h1>
+  <p class="body-large on-surface-variant">
     Данные берутся из <a href="/registry/index.json">index.json</a> в момент открытия страницы.
-    Команда установки копируется в буфер обмена.
   </p>
 
   <div id="projects" class="cards" aria-live="polite"></div>
-  <p id="error" class="muted" hidden>Не удалось загрузить реестр. Попробуйте обновить страницу.</p>
+  <p id="error" class="body-large on-surface-variant" hidden>
+    Не удалось загрузить реестр. Попробуйте обновить страницу.
+  </p>
 </Base>
 
 <script>
@@ -47,26 +45,40 @@ import Base from "../layouts/Base.astro";
     windows: "Windows",
   };
 
+  const OS_ICON: Record<string, string> = {
+    macos: "laptop_mac",
+    linux: "terminal",
+    windows: "desktop_windows",
+  };
+
   const userOs = detectOs();
 
   function chip(target: Target): string {
-    const label = `${OS_LABEL[target.os] ?? target.os} · ${target.arch}`;
-    return `<span class="chip${target.os === userOs ? " match" : ""}">${label}</span>`;
+    const match = target.os === userOs;
+    return `<span class="chip${match ? " match" : ""}">
+      <span class="msr${match ? " filled" : ""}" aria-hidden="true">${match ? "check_circle" : OS_ICON[target.os] ?? "devices"}</span>
+      ${OS_LABEL[target.os] ?? target.os} · ${target.arch}
+    </span>`;
   }
 
   function card(project: IndexEntry): string {
     const tags = project.tags.map((tag) => `<span class="chip">${tag}</span>`).join("");
     return `
       <div class="card">
-        <div class="project-head">
-          <h3>${project.name}</h3>
-          <span class="version">v${project.latest}</span>
+        <div class="card-head">
+          <span class="card-icon"><span class="msr" aria-hidden="true">package_2</span></span>
+          <div>
+            <span class="title-medium">${project.name}</span><br />
+            <span class="body-medium on-surface-variant">v${project.latest}</span>
+          </div>
         </div>
-        <p>${project.summary}</p>
-        <div class="tags">${tags}${project.targets.map(chip).join("")}</div>
+        <p class="body-medium on-surface-variant" style="margin: 0">${project.summary}</p>
+        <div class="chip-row">${tags}${project.targets.map(chip).join("")}</div>
         <div class="command">
           <code>lattice install ${project.id}</code>
-          <button type="button" data-copy="lattice install ${project.id}">копировать</button>
+          <button class="icon-btn" type="button" data-copy="lattice install ${project.id}" aria-label="Копировать команду">
+            <span class="msr" aria-hidden="true">content_copy</span>
+          </button>
         </div>
       </div>`;
   }
@@ -78,7 +90,10 @@ import Base from "../layouts/Base.astro";
     .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
     .then((index: { projects: IndexEntry[] }) => {
       if (index.projects.length === 0) {
-        root.insertAdjacentHTML("beforeend", `<p class="muted">Каталог пока пуст.</p>`);
+        root.insertAdjacentHTML(
+          "beforeend",
+          `<p class="body-large on-surface-variant">Каталог пока пуст.</p>`,
+        );
         return;
       }
       root.innerHTML = index.projects.map(card).join("");
@@ -92,8 +107,13 @@ import Base from "../layouts/Base.astro";
     const button = (event.target as HTMLElement).closest<HTMLElement>("[data-copy]");
     if (!button) return;
     navigator.clipboard.writeText(button.dataset.copy ?? "").then(() => {
-      button.textContent = "скопировано";
-      setTimeout(() => (button.textContent = "копировать"), 1500);
+      const icon = button.querySelector(".msr")!;
+      icon.textContent = "check";
+      icon.classList.add("filled");
+      setTimeout(() => {
+        icon.textContent = "content_copy";
+        icon.classList.remove("filled");
+      }, 1500);
     });
   });
 </script>
