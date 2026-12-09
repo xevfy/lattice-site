@@ -229,6 +229,25 @@ a:hover {
 
 /* Кнопки */
 
+.btn.small {
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 16px;
+  font-size: 0.8125rem;
+}
+
+.btn.small .msr {
+  font-size: 18px;
+}
+
+.downloads {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+
 .actions {
   display: flex;
   gap: 12px;

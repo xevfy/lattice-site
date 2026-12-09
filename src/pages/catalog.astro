@@ -1,5 +1,5 @@
 ---
-// Каталог: index.json читается на клиенте, рендер — обычный DOM.
+// Каталог: index.json и манифесты читаются на клиенте, рендер — обычный DOM.
 import Base from "../layouts/Base.astro";
 ---
 
@@ -7,6 +7,7 @@ import Base from "../layouts/Base.astro";
   <h1 class="headline-medium">Каталог</h1>
   <p class="body-large on-surface-variant">
     Данные берутся из <a href="/registry/index.json">index.json</a> в момент открытия страницы.
+    Прямые ссылки — для тех, у кого Lattice ещё не установлен.
   </p>
 
   <div id="projects" class="cards" aria-live="polite"></div>
@@ -19,6 +20,12 @@ import Base from "../layouts/Base.astro";
   interface Target {
     os: string;
     arch: string;
+  }
+
+  interface Artifact {
+    target: Target;
+    url: string;
+    sizeBytes: number;
   }
 
   interface IndexEntry {
@@ -39,6 +46,23 @@ import Base from "../layouts/Base.astro";
     return "";
   }
 
+  // Архитектура: из userAgentData, иначе для macOS считаем Apple Silicon.
+  async function detectArch(): Promise<string> {
+    const uaData = (
+      navigator as Navigator & {
+        userAgentData?: {
+          getHighEntropyValues?: (hints: string[]) => Promise<{ architecture?: string }>;
+        };
+      }
+    ).userAgentData;
+    if (uaData?.getHighEntropyValues) {
+      const { architecture } = await uaData.getHighEntropyValues(["architecture"]);
+      if (architecture === "arm") return "aarch64";
+      if (architecture === "x86") return "x86_64";
+    }
+    return detectOs() === "macos" ? "aarch64" : "x86_64";
+  }
+
   const OS_LABEL: Record<string, string> = {
     macos: "macOS",
     linux: "Linux",
@@ -52,6 +76,13 @@ import Base from "../layouts/Base.astro";
   };
 
   const userOs = detectOs();
+  const userArch = await detectArch();
+
+  function sizeLabel(bytes: number): string {
+    if (bytes >= 1_048_576) return `${Math.round(bytes / 1_048_576)} МБ`;
+    if (bytes >= 1024) return `${Math.round(bytes / 1024)} КБ`;
+    return `${bytes} Б`;
+  }
 
   function chip(target: Target): string {
     const match = target.os === userOs;
@@ -61,8 +92,33 @@ import Base from "../layouts/Base.astro";
     </span>`;
   }
 
-  function card(project: IndexEntry): string {
+  // Прямые ссылки на артефакты последней версии — из манифеста проекта.
+  function downloads(artifacts: Artifact[]): string {
+    if (artifacts.length === 0) return "";
+    const links = artifacts
+      .map((artifact) => {
+        const match = artifact.target.os === userOs && artifact.target.arch === userArch;
+        return `<a class="btn ${match ? "filled" : "outlined"} small" href="${artifact.url}">
+          <span class="msr" aria-hidden="true">download</span>
+          ${OS_LABEL[artifact.target.os] ?? artifact.target.os} · ${artifact.target.arch} · ${sizeLabel(artifact.sizeBytes)}
+        </a>`;
+      })
+      .join("");
+    return `<div class="downloads">${links}</div>`;
+  }
+
+  async function card(project: IndexEntry): Promise<string> {
     const tags = project.tags.map((tag) => `<span class="chip">${tag}</span>`).join("");
+    let artifacts: Artifact[] = [];
+    try {
+      const response = await fetch(`/registry/projects/${project.id}.project.json`);
+      if (response.ok) {
+        const manifest = await response.json();
+        artifacts = manifest.releases?.at(-1)?.artifacts ?? [];
+      }
+    } catch {
+      /* без манифеста просто не показываем прямые ссылки */
+    }
     return `
       <div class="card">
         <div class="card-head">
@@ -74,6 +130,7 @@ import Base from "../layouts/Base.astro";
         </div>
         <p class="body-medium on-surface-variant" style="margin: 0">${project.summary}</p>
         <div class="chip-row">${tags}${project.targets.map(chip).join("")}</div>
+        ${downloads(artifacts)}
         <div class="command">
           <code>lattice install ${project.id}</code>
           <button class="icon-btn" type="button" data-copy="lattice install ${project.id}" aria-label="Копировать команду">
@@ -88,7 +145,7 @@ import Base from "../layouts/Base.astro";
 
   fetch("/registry/index.json")
     .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
-    .then((index: { projects: IndexEntry[] }) => {
+    .then(async (index: { projects: IndexEntry[] }) => {
       if (index.projects.length === 0) {
         root.insertAdjacentHTML(
           "beforeend",
@@ -96,7 +153,7 @@ import Base from "../layouts/Base.astro";
         );
         return;
       }
-      root.innerHTML = index.projects.map(card).join("");
+      root.innerHTML = (await Promise.all(index.projects.map(card))).join("");
     })
     .catch(() => {
       error.hidden = false;
