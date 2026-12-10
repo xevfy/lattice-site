@@ -1,5 +1,5 @@
 ---
-// Установка: сборка из исходников и подключение реестра.
+// Установка: готовые сборки и сборка из исходников.
 import Base from "../../layouts/Base.astro";
 
 const tabs = [
@@ -11,7 +11,7 @@ const tabs = [
 
 <Base
   title="Установка — Документация Lattice"
-  description="Сборка Lattice из исходников на macOS, Linux и Windows и подключение реестра."
+  description="Установка Lattice из GitHub Releases на macOS, Linux и Windows, сборка из исходников и подключение реестра."
 >
   <nav class="doc-tabs" aria-label="Разделы документации">
     {tabs.map((tab) => (
@@ -23,34 +23,114 @@ const tabs = [
   </nav>
 
   <article class="prose">
-    <h2>Что нужно</h2>
+    <h2>Скачать</h2>
+    <p>
+      Готовые сборки публикуются в
+      <a href="https://github.com/xevfy/lattice/releases/latest" target="_blank" rel="noopener">
+        GitHub Releases</a>. Скачайте установщик для своей системы из раздела Assets. Нужны
+      macOS 12+, Windows 10/11 с WebView2 или Linux с WebKitGTK 4.1 и GTK 3.
+    </p>
     <table>
       <thead>
         <tr>
           <th>Платформа</th>
-          <th>Минимум</th>
+          <th>Файл</th>
+          <th>Комментарий</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td>macOS</td>
-          <td>12+, Apple Silicon или Intel</td>
+          <td>macOS, Apple Silicon</td>
+          <td><code>Lattice_*_aarch64.dmg</code></td>
+          <td>M1/M2/M3/M4</td>
         </tr>
         <tr>
-          <td>Linux</td>
-          <td>glibc-дистрибутив, WebKitGTK 4.1</td>
+          <td>macOS, Intel</td>
+          <td><code>Lattice_*_x64.dmg</code></td>
+          <td>x86_64</td>
         </tr>
         <tr>
           <td>Windows</td>
-          <td>10/11, WebView2 (есть в системе по умолчанию)</td>
+          <td><code>Lattice_*_x64-setup.exe</code></td>
+          <td>NSIS, рекомендуется</td>
+        </tr>
+        <tr>
+          <td>Windows</td>
+          <td><code>Lattice_*_x64_*.msi</code></td>
+          <td>MSI</td>
+        </tr>
+        <tr>
+          <td>Linux</td>
+          <td><code>Lattice_*_amd64.AppImage</code></td>
+          <td>портативный вариант</td>
+        </tr>
+        <tr>
+          <td>Linux</td>
+          <td><code>Lattice_*_amd64.deb</code></td>
+          <td>Debian/Ubuntu</td>
+        </tr>
+        <tr>
+          <td>Linux</td>
+          <td><code>Lattice-*.x86_64.rpm</code></td>
+          <td>Fedora/RHEL</td>
         </tr>
       </tbody>
     </table>
+    <p>
+      В релизе также лежит <code>SHA256SUMS</code>. Проверка:
+      <code>sha256sum -c SHA256SUMS</code> на Linux или
+      <code>shasum -a 256 -c SHA256SUMS</code> на macOS.
+    </p>
+
+    <h2>macOS</h2>
+    <p>
+      Откройте DMG и перетащите <b>Lattice</b> в <code>Applications</code>. Сборка не
+      нотаризована Apple: при первом запуске нажмите на приложение правой кнопкой →
+      <b>Открыть</b> → <b>Открыть</b>.
+    </p>
+
+    <h2>Windows</h2>
+    <p>
+      Запустите <code>.exe</code> или <code>.msi</code> и следуйте установщику. Если SmartScreen
+      предупреждает о неизвестном издателе, нажмите <b>Подробнее</b> →
+      <b>Выполнить в любом случае</b>. На Windows 10/11 WebView2 уже установлен; если нет —
+      установщик предложит компонент.
+    </p>
+
+    <h2>Linux</h2>
+    <pre><code># AppImage
+chmod +x Lattice_*_amd64.AppImage
+./Lattice_*_amd64.AppImage
+
+# Debian / Ubuntu
+sudo apt install ./Lattice_*_amd64.deb
+
+# Fedora / RHEL
+sudo dnf install ./Lattice-*.x86_64.rpm</code></pre>
+    <p>
+      Для работы нужны WebKitGTK 4.1 и GTK 3 — они есть в стандартных репозиториях современных
+      дистрибутивов.
+    </p>
+
+    <h2>Первый запуск</h2>
+    <p>
+      Lattice по умолчанию использует публичный подписанный реестр:
+    </p>
+    <pre><code>https://xevfy.github.io/lattice-registry</code></pre>
+    <p>
+      Другой источник можно указать в настройках приложения или через переменную окружения.
+      Например, зеркало на сайте:
+    </p>
+    <pre><code>export LATTICE_REGISTRY=https://lattice.xevfy.xyz/registry
+lattice list</code></pre>
+    <p>
+      Значением может быть локальная папка с <code>index.json</code> или HTTPS-базовый URL.
+      Настройка из интерфейса имеет приоритет над переменной окружения.
+    </p>
 
     <h2>Сборка из исходников</h2>
     <p>
-      Пакетных релизов пока нет: хаб собирается из исходников. Нужны Rust 1.85+, Node 22+ и
-      системные зависимости Tauri.
+      Нужны Rust 1.85+, Node 22+ и системные зависимости Tauri.
     </p>
     <pre><code>git clone https://github.com/xevfy/lattice
 cd lattice/apps/desktop
@@ -61,21 +141,10 @@ npm run tauri build</code></pre>
       <code>npm run tauri dev</code>.
     </p>
 
-    <h2>Подключить реестр</h2>
-    <p>В приложении откройте настройки и укажите источник реестра:</p>
-    <pre><code>https://lattice.xevfy.xyz/registry</code></pre>
-    <p>Тот же адрес принимает CLI через переменную окружения или флаг:</p>
-    <pre><code>export LATTICE_REGISTRY=https://lattice.xevfy.xyz/registry
-lattice list</code></pre>
-    <p>
-      Пустое поле настроек возвращает источник к <code>LATTICE_REGISTRY</code>, а затем к локальной
-      папке <code>~/Projects/lattice-registry</code>.
-    </p>
-
     <h2>Проверка подписи</h2>
     <p>
-      Индекс подписывается ed25519. Чтобы Lattice проверял подпись, задайте публичный ключ в
-      base64:
+      В релизной сборке публичный ключ реестра уже встроен. При сборке из исходников его можно
+      задать через <code>LATTICE_PUBKEY</code> в base64:
     </p>
     <pre><code>export LATTICE_PUBKEY=n3ANaygz8HUTTBGy7Fu+TxANIMqMs9qCCz1TeUxTXfk=</code></pre>
     <ul>
@@ -84,6 +153,10 @@ lattice list</code></pre>
     </ul>
 
     <h2>Установка проектов</h2>
+    <p>
+      В desktop-версии проекты ставятся через интерфейс. Команды ниже — для CLI, который
+      собирается из исходников:
+    </p>
     <pre><code>lattice list
 lattice install &lt;id&gt;
 lattice run &lt;id&gt; -- --help</code></pre>

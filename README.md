@@ -26,7 +26,7 @@ src/pages/
 ├── catalog.astro      # каталог: index.json на клиенте, автодетект ОС
 ├── docs/
 │   ├── index.astro    # обзор, пути на диске
-│   ├── install.astro  # сборка и подключение реестра
+│   ├── install.astro  # релизы, сборка и подключение реестра
 │   └── registry.astro # формат реестра и подпись
 └── 404.astro
 scripts/sync-registry.mjs
